@@ -2,6 +2,10 @@ import {escapeText as esc,icon} from './assets.js';
 import {energyLabel,ingredientFood,estimateEnergy,dietAssessment,nutritionSource} from './nutrition.js';
 export function recipeSummary(d,state={}){
  const r=d.referenceRecipe,a=dietAssessment(d,state);
+ if(Object.hasOwn(d,'previewEnergy')){
+  const energy=d.previewEnergy,preview=d.recipePreview;
+  return `<details class="recipe-preview"><summary><span>${icon('bowl')}菜品介绍与营养参考</span><span>${energy?energy.low+'–'+energy.high+' 千卡':'暂无可靠估算'}${icon('arrow')}</span></summary><div class="recipe-preview-body"><p>${esc(d.inspiration?.summary??'')}</p>${preview?.ingredientNames?.length?'<p><strong>参考原料</strong> '+esc(preview.ingredientNames.join('、'))+'</p>':''}${preview?.portion?'<p><strong>参考份量</strong> '+esc(preview.portion)+'</p>':''}<p class="small muted">${energy?'每参考份估算，实际用油、酱料与份量会变化。':'配方或营养依据暂缺。'}</p><button class="text-button" data-action="detail" data-id="${d.id}">查看搭配与配方依据 ${icon('arrow')}</button></div></details>`;
+ }
  return `<details class="recipe-preview"><summary><span>${icon('bowl')}菜品介绍与营养参考</span><span>${esc(energyLabel(r))}${icon('arrow')}</span></summary><div class="recipe-preview-body"><p class="dish-preview-intro">${esc(d.inspiration?.description??d.inspiration?.summary??'')}</p>${d.inspiration?.choosingTip?`<p><strong>搭配建议</strong> ${esc(d.inspiration.choosingTip)}</p>`:''}<p><strong>参考配方原料</strong> ${r?.ingredients?.length?esc(r.ingredients.map(i=>i.name).slice(0,8).join('、')):'完整参考配方暂缺，可向窗口确认。'}</p><p><strong>参考份量</strong> ${esc(r?.portion??'实际份量可自行选择，不从示意图推测。')}</p>${a.notes.length?`<p class="assistant-reason">${esc(a.notes.join('；'))}。</p>`:''}<p class="small muted">${estimateEnergy(r)?'常见配方估算，非食堂实测；实际用油、酱料与份量会变化。':'参考配方或营养依据尚未补齐，暂不提供热量数值。'}</p><button class="text-button" data-action="detail" data-id="${d.id}">查看配方依据 ${icon('arrow')}</button></div></details>`;
 }
 export function recipeDetail(d){

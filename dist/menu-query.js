@@ -10,7 +10,8 @@ export const mealNames={breakfast:'早餐',lunch:'午餐',dinner:'晚餐'};
 export const tastes=['清淡','咸香','香辣','酸甜','酸香','甜口','未标注'];
 export const categories=['面食粉类','米饭套餐','饺子馄饨','包点饼类','汤粥','砂锅炖菜','自选套餐','轻食','地方风味','点心','饮品配餐','热炒拌菜','小吃拼餐','饭团三明治','铁板烧烤','炸物小食','甜品水果','其他'];
 export const restaurants=[...areas.map(a=>a.name+'餐厅'),...restaurantRegistry.map(v=>v.name)];
-export function dayKey(now=new Date()){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);}
+const shanghaiDay=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
+export function dayKey(now=new Date()){return shanghaiDay.format(now);}
 export function mealForTime(now=new Date()){const h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',hour:'numeric',hourCycle:'h23'}).format(now));return h>=5&&h<10?'breakfast':h>=10&&h<16?'lunch':'dinner';}
 export const addDays=(day,n)=>new Date(Date.parse(day+'T12:00:00+08:00')+n*86400000).toISOString().slice(0,10);
 export function weekStart(day=dayKey()){const weekday=new Date(day+'T12:00:00+08:00').getUTCDay();return addDays(day,-((weekday+6)%7));}
@@ -31,11 +32,14 @@ export function getCandidates(filters={},state={},now=new Date(),records=dishes)
  const excluded=state.excluded?.date===dayKey(now)?state.excluded.ids:[];
  const terms=normalizeLabel(filters.query).split(/\s+/).filter(Boolean).map(searchKey);
  return records.filter(d=>{
+  if(!isPublished(d)||(filters.meal&&!suggestedMeals(d).includes(filters.meal))
+   ||!any(filters.categories,[d.category])||(filters.favoritesOnly&&!state.favorites?.includes(d.id))
+   ||excluded?.includes(d.id))return false;
+  if(!filters.tastes?.length&&!terms.length)return true;
   const taste=suggestedTastes(d);
+  if(!any(filters.tastes,taste.length?taste:['未标注']))return false;
+  if(!terms.length)return true;
   const fields=[d.name,d.canonicalName,...(d.aliases??[]),...(d.inspiration?.searchAliases??[]),...(d.components??[]).map(c=>c.name),...taste,d.category].map(searchKey);
-  return isPublished(d)&&(!filters.meal||suggestedMeals(d).includes(filters.meal))
-   &&any(filters.tastes,taste.length?taste:['未标注'])&&any(filters.categories,[d.category])
-   &&(!filters.favoritesOnly||state.favorites?.includes(d.id))&&!excluded?.includes(d.id)
-   &&terms.every(term=>fields.some(value=>value.includes(term)));
+  return terms.every(term=>fields.some(value=>value.includes(term)));
  });
 }

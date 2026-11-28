@@ -2,7 +2,7 @@ import {menuStatistics} from '../dist/catalog-stats.js';
 import {emptyMenuMarkup} from '../dist/draw-empty.js';
 import {drawMarkup} from '../dist/draw-view.js';
 import {createState} from '../dist/personal-state.js';
-import {defaultFilters} from '../dist/menu-query.js';
+import {defaultFilters,getCandidates,isRecommendable} from '../dist/menu-query.js';
 import fs from 'node:fs';import {isVerified,availability} from '../dist/meal-engine.js';
 const root=new URL('../',import.meta.url),research=JSON.parse(fs.readFileSync(new URL('review/evidence-research.json',root),'utf8'));
 const sources=new Map(research.sources.map(s=>[s.id,s]));
@@ -14,7 +14,9 @@ fs.writeFileSync(new URL('dist/data/evidence-audit.json',root),JSON.stringify({a
 console.log(`Built ${venues.length} restaurant areas; ${audit.currentVerifiedDishCount} verified dish records.`);
 
 const htmlPath=new URL('dist/index.html',root);let html=fs.readFileSync(htmlPath,'utf8');
-const first=menu.find(d=>d.id==='dish-1b135c928808'),filters={...defaultFilters(),meal:'lunch'},initial=drawMarkup({dish:first,available:1,total:menu.length,groupCount:new Set(menu.map(d=>d.dishGroupId)).size,filters,state:createState(),drawMode:1,busy:false,selection:[first.id],reasons:{},dishById:new Map(menu.map(d=>[d.id,d]))}).html;
+const first=menu.find(d=>d.id==='dish-1b135c928808'),filters={...defaultFilters(),meal:'lunch'},initialState=createState();
+const available=new Set(getCandidates(filters,initialState,undefined,menu).filter(d=>isRecommendable(d,filters.meal)).map(d=>d.dishGroupId??d.name)).size;
+const initial=drawMarkup({dish:first,available,total:menu.length,groupCount:new Set(menu.map(d=>d.dishGroupId)).size,filters,state:initialState,busy:false,reasons:{}}).html;
 html=html.replace(/<!--initial-draw-start-->[\s\S]*?<!--initial-draw-end-->/,'<!--initial-draw-start-->'+initial+'<!--initial-draw-end-->').replace('<body>','<body data-view="draw">').replace('下一餐，吃点合心意的。</h1>','今天，想吃点什么？</h1>').replace('<section hidden id="filterBar"','<section id="filterBar"').replace('<div id="filterSummary" class="filter-summary"></div>','<div id="filterSummary" class="filter-summary"><span>选餐灵感 · 按喜欢的挑一餐</span></div>');
 html=html.replace(/<link rel="preload" as="image"[^>]*>/g,'').replace('<link rel="icon"',`<link rel="preload" as="image" href="${first.image}" fetchpriority="high"><link rel="icon"`);
 fs.writeFileSync(htmlPath,html.replace(/[ \t]+$/gm,''));
