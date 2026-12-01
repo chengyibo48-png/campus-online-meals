@@ -12,6 +12,10 @@
 
 [选餐托盘](docs/demo/v11/tray.webp) · [食堂窗口](docs/demo/v11/window.webp) · [今日饭票](docs/demo/v11/receipt.webp)
 
+| 开窗出签 | 两道菜对照 | 一周计划 |
+| --- | --- | --- |
+| ![食堂窗口送出餐签](docs/demo/v11/printing.webp) | ![两道候选菜并排对照](docs/demo/v11/dish-compare.webp) | ![按日期和餐次显示的周计划](docs/demo/v11/weekly-plan.webp) |
+
 ## 能做什么
 
 | 场景 | 功能 |

@@ -10,13 +10,39 @@
 
 [点选建筑后的近景](demo/v11/building.webp)
 
-## 开窗、确认与记餐
+## 开窗、出签与落盘
 
-开窗得到推荐，落盘后可以查看详情、换一餐或点击「就吃这个」。点击「我吃过了」才会写入用餐历史。饭票截图使用测试记录。
+关窗时可以先选餐次和筛选条件。出签画面提示推荐正在揭晓，落盘后可以查看详情、换一餐或点击「就吃这个」。
+
+| 开窗前 | 出签过程 |
+| --- | --- |
+| ![门板关闭时的选餐窗口](demo/v11/window-closed.webp) | ![窗口送出写有餐次的纸签](demo/v11/printing.webp) |
 
 ![窗口落盘后的菜品与操作](demo/v11/served.webp)
 
-[食堂窗口](demo/v11/window.webp) · [今日饭票](demo/v11/receipt.webp) · [手机开窗](demo/v11/mobile-window.webp) · [同一道菜的手机详情](demo/v11/mobile-detail.webp)
+[食堂窗口](demo/v11/window.webp) · [手机开窗](demo/v11/mobile-window.webp) · [同一道菜的手机详情](demo/v11/mobile-detail.webp)
+
+## 筛选、对照与查餐厅
+
+菜单支持按菜名查找和按条件缩小候选。打开详情可查看菜品说明，拿不定主意时可并排对照两道菜。
+
+| 菜品详情 | 两道菜对照 |
+| --- | --- |
+| ![菜品图、说明及确认操作](demo/v11/dish-detail.webp) | ![两道菜的分类、口味与用餐参考并排展示](demo/v11/dish-compare.webp) |
+
+| 菜单筛选 | 餐厅与商业街资料 |
+| --- | --- |
+| ![菜单筛选后的菜品结果](demo/v11/menu.webp) | ![按生活区浏览校内餐厅和商业街](demo/v11/restaurants.webp) |
+
+## 从确认这餐到一周计划
+
+「就吃这个」保存当前餐次的决定，「我吃过了」写入用餐历史。周计划用于提前安排餐次。截图中的饭票和计划使用测试数据。
+
+| 饭票已决定 | 一周计划 |
+| --- | --- |
+| ![标记为已决定的今日饭票](demo/v11/receipt-decided.webp) | ![按日期和餐次查看一周计划](demo/v11/weekly-plan.webp) |
+
+[查看已用餐饭票](demo/v11/receipt.webp)
 
 ## V6 演示归档
 
