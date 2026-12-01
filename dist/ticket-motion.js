@@ -1,12 +1,6 @@
-const coverMs = 194;
-const revealMs = 260;
-const maxHoldMs = 120;
-const timings = {coverMs, revealMs, maxHoldMs};
-const liftEase = 'cubic-bezier(.24,.78,.26,1)';
-const fallEase = 'cubic-bezier(.19,.75,.29,1)';
-const covered = 'perspective(700px) translate3d(0,0,0) rotateX(-5deg) rotateZ(-6deg) scale(1)';
-const tucked = 'translate3d(0,12px,0) scale(.974)';
-
+const printMs=288;
+const serveMs=356;
+const maxHoldMs=120;
 function imageSource(url, changed) {
  if (!url) return;
  const img = new Image();
@@ -45,169 +39,97 @@ export function prepareTicketImage(dish) {
  };
 }
 
-function burst(canvas, stage, card) {
- if(!canvas)return ()=>{};
- const bounds=stage.getBoundingClientRect();
- const left=card.querySelector('.ticket-emitter--left')?.getBoundingClientRect();
- const right=card.querySelector('.ticket-emitter--right')?.getBoundingClientRect();
- if(!left||!right)return ()=>{};
- const dx=right.left-left.left,dy=right.top-left.top;
- const length=Math.hypot(dx,dy)||1, tx=dx/length,ty=dy/length;
- if (!bounds.width || !bounds.height) return ()=>{};
- const ctx = canvas.getContext('2d');
- if (!ctx) return ()=>{};
- const ratio = Math.min(devicePixelRatio || 1, 2);
- canvas.width = Math.round(bounds.width * ratio);
- canvas.height = Math.round(bounds.height * ratio);
- ctx.setTransform(ratio,0,0,ratio,0,0);
- canvas.hidden = false;
- const count = bounds.width < 520 ? 24 : 40;
- const reach = Math.min(bounds.width,500)/400;
- const flakes = Array.from({length:count},(_,i)=>{
-  const band=i%3;
-  const t=Math.min(.98,[.19,.50,.80][band]+(Math.random()-.5)*.28);
-  const spark=i%4===0, along=(t-.5)*136, lift=65+Math.random()*102;
-  return {
-   x:left.left-bounds.left+dx*t,
-   y:left.top-bounds.top+dy*t,
-   vx:(tx*along+ty*lift)*reach,
-   vy:(ty*along-tx*lift)*reach,
-   angle:Math.random()*Math.PI,
-   turn:(Math.random()-.5)*15,
-   size:spark?1+Math.random()*1.5:1.6+Math.random()*4.4,
-   life:spark?65+Math.random()*35:107+Math.random()*44,
-   delay:band*6+Math.random()*10,
-   spark,
-   color:['#fff2bc','#ae823b','#dec089','#678571'][i%4],
-  };
- });
- let frame, start=performance.now();
+function steam(canvas,stage,plate){
+ if(!canvas||!plate)return ()=>{};
+ const bounds=stage.getBoundingClientRect(),dish=plate.getBoundingClientRect(),ctx=canvas.getContext('2d');
+ if(!ctx||!bounds.width||!bounds.height)return ()=>{};
+ const dpr=Math.min(devicePixelRatio||1,1.5);
+ canvas.width=Math.round(bounds.width*dpr);canvas.height=Math.round(bounds.height*dpr);
+ ctx.setTransform(dpr,0,0,dpr,0,0);canvas.hidden=false;
+ const originX=dish.left-bounds.left+dish.width/2,originY=dish.top-bounds.top+dish.height*.54;
+ const wisps=Array.from({length:bounds.width<500?6:10},(_,i)=>({offset:(i%5-2)*dish.width*.091,drift:(i%3-1)*13,delay:i*11,radius:7+i%4*2}));
+ let frame=0;
+ const start=performance.now();
  const stop=()=>{
   cancelAnimationFrame(frame);
-  ctx.clearRect(0,0,bounds.width,bounds.height);
-  canvas.hidden=true;
+  ctx.clearRect(0,0,bounds.width,bounds.height);canvas.hidden=true;
  };
  const paint=now=>{
   ctx.clearRect(0,0,bounds.width,bounds.height);
   let active=false;
-  for (const flake of flakes) {
-   const age=now-start-flake.delay;
-   if (age<0) {active=true;continue;}
-   if (age>=flake.life) continue;
+  for(const {offset,drift,delay,radius:base} of wisps){
+   const age=now-start-delay;
+   if(age<0){active=true;continue;}
+   if(age>=205)continue;
    active=true;
-   const t=age/1000, p=age/flake.life;
-   ctx.save();
-   ctx.translate(flake.x+flake.vx*t,flake.y+flake.vy*t+310*t*t);
-   ctx.rotate(flake.angle+flake.turn*t);
-   ctx.globalAlpha=(1-p)*(flake.spark?.85:.72);
-   ctx.fillStyle=flake.color;
-   const size=flake.size;
-   ctx.beginPath();
-   ctx.moveTo(-size*.6,0);
-   ctx.lineTo(0,-size*.46);
-   ctx.lineTo(size*.64,size*.26);
-   ctx.lineTo(-size*.12,size*.43);
-   ctx.fill();
-   ctx.restore();
+   const p=age/205,radius=base+p*9;
+   const x=originX+offset+Math.sin(p*Math.PI)*drift,y=originY-p*58;
+   const glow=ctx.createRadialGradient(x,y,1,x,y,radius);
+   glow.addColorStop(0,'rgba(255,243,216,'+(Math.sin(p*Math.PI)*.30)+')');
+   glow.addColorStop(1,'rgba(255,224,168,0)');
+   ctx.fillStyle=glow;ctx.fillRect(x-radius,y-radius,2*radius,2*radius);
   }
-  if (active) frame=requestAnimationFrame(paint);
+  if(active)frame=requestAnimationFrame(paint);
   else stop();
  };
  frame=requestAnimationFrame(paint);
  return stop;
 }
 
-// Start both beats from the same scene. The cover remains in place while image decoding catches up.
-export function runTicket({stage, image, reduced, onReveal, onLand, onSettle}) {
- const card=stage.querySelector('.reveal-ticket'), plate=stage.querySelector('.dish-on-table');
- const shade=stage.querySelector('.food-contact-shadow'),faces=[...card.querySelectorAll('.ticket-face')];
- const stub=stage.querySelector('.scene-stamp'), canvas=stage.querySelector('.ticket-particles');
+export function runTicket({stage,image,title,reduced,onReveal,onLand,onSettle}){
+ const card=stage.querySelector('.reveal-ticket'),plate=stage.querySelector('.dish-on-table');
+ const source=stage.querySelector('.window-printer-slot'),shade=stage.querySelector('.food-contact-shadow');
+ const ink=card?.querySelector('[data-ticket-food]'),heat=stage.querySelector('.ticket-heat');
  const animations=[];
- let timer, landTimer, emitterFrame, off=()=>{}, stopBurst=()=>{}, cancelled=false, revealed=false;
- const play=(node,frames,duration,easing)=>{
+ let wait,land,settle,off=()=>{},stopSteam=()=>{},cancelled=false,revealed=false;
+ const play=(node,keys,duration,easing='linear')=>{
   if(!node?.animate)return;
-  const animation=node.animate(frames,{duration,easing,fill:'both'});
-  animations.push(animation);
-  return animation;
+  animations.push(node.animate(keys,{duration,easing,fill:'both'}));
  };
  function cancel(){
   cancelled=true;
-  clearTimeout(timer);clearTimeout(landTimer);cancelAnimationFrame(emitterFrame);
-  off();
-  stopBurst();
-  for(const animation of animations) animation.cancel();
-  stage.removeAttribute('data-ticket-beat');
+  clearTimeout(wait);clearTimeout(land);clearTimeout(settle);off();stopSteam();
+  animations.forEach(animation=>animation.cancel());
+  delete stage.dataset.ticketBeat;
  }
  function finish(){
   if(cancelled)return;
-  cancel();
-  onSettle();
+  cancel();onSettle();
  }
  function reveal(){
   if(cancelled||revealed)return;
-  revealed=true;
-  clearTimeout(timer);
-  off();
+  revealed=true;clearTimeout(wait);off();
   if(onReveal(image?.current())===false){cancel();return;}
-  if(reduced||!card.animate){onLand();finish();return;}
+  if(reduced||!card?.animate){onLand();finish();return;}
   stage.dataset.ticketBeat='reveal';
-  const turn=play(card,[
-   {transform:covered,easing:'cubic-bezier(.48,.06,.62,.94)'},
-   {offset:.32,transform:'perspective(700px) translate3d(2px,-10px,0) rotateX(-59deg) rotateZ(-8deg) scale(1.015)',easing:'cubic-bezier(.26,.44,.45,1)'},
-   {offset:.54,transform:'perspective(700px) translate3d(8px,-22px,0) rotateX(-109deg) rotateZ(-10deg) scale(.98)',easing:'ease-out'},
-   {offset:.76,transform:'perspective(700px) translate3d(13px,-32px,0) rotateX(-133deg) rotateZ(-12deg) scale(.92)',easing:'ease-in'},
-   {transform:'perspective(700px) translate3d(22px,-84px,0) rotateX(-153deg) rotateZ(-14deg) scale(.84)'},
-  ],revealMs,'linear');
-  for(const surface of [...faces,card.querySelector('.ticket-thickness')]){
-   play(surface,[{opacity:1},{offset:.78,opacity:1},{opacity:0}],revealMs,'linear');
-  }
-  play(plate,[
-   {transform:'translate3d(0,-10px,0) scale(.973)',opacity:.58,easing:fallEase},
-   {offset:.65,transform:'translate3d(0,2px,0) scale(1.014)',opacity:1,easing:'ease-out'},
-   {transform:'none',opacity:1},
-  ],revealMs,'linear');
-  play(shade,[
-   {transform:'scale(.86,.72)',opacity:.56,easing:fallEase},
-   {offset:.65,transform:'scale(1.07,1.02)',opacity:1,easing:'ease-out'},
-   {transform:'none',opacity:1},
-  ],revealMs,'linear');
-  for(const face of faces){
-   play(face.querySelector('.ticket-sheen'),[
-    {opacity:0,transform:'scaleX(.18)'},
-    {offset:.23,opacity:0,transform:'scaleX(.24)'},
-    {offset:.43,opacity:.95,transform:'scaleX(.92)'},
-    {offset:.68,opacity:.1,transform:'scaleX(1)'},
-    {opacity:0,transform:'scaleX(1)'},
-   ],revealMs,'linear');
-  }
-  const release=()=>{
+  play(card,[{transform:'translate3d(0,0,0) rotate(-5deg)',opacity:1},{offset:.55,transform:'translate3d(-42px,18px,0) rotate(-9deg) scale(.82)',opacity:.81},{transform:'translate3d(-96px,54px,0) rotate(-13deg) scale(.56)',opacity:0}],serveMs,'cubic-bezier(.24,.76,.24,1)');
+  play(plate,[{transform:'translateY(-22px) scale(.92)',opacity:.19},{offset:.56,transform:'translateY(3px) scale(1.026)',opacity:1},{transform:'none',opacity:1}],serveMs,'cubic-bezier(.25,.64,.28,1)');
+  play(shade,[{transform:'scale(.80,.62)',opacity:.32},{offset:.65,transform:'scale(1.05,1.01)',opacity:1},{transform:'none',opacity:1}],serveMs,'ease-out');
+  play(heat,[{opacity:0,transform:'scale(.84)'},{offset:.55,opacity:.83},{opacity:0,transform:'scale(1.12)'}],serveMs,'ease-in-out');
+  land=setTimeout(()=>{
    if(cancelled)return;
-   const time=turn?.currentTime??0;
-   if(time<revealMs*.32){emitterFrame=requestAnimationFrame(release);return;}
-   if(time<=revealMs*.76)stopBurst=burst(canvas,stage,card);
-  };
-  emitterFrame=requestAnimationFrame(release);
-  landTimer=setTimeout(onLand,Math.round(revealMs*.65));
-  timer=setTimeout(finish,revealMs+2);
+   onLand();stopSteam=steam(stage.querySelector('.ticket-particles'),stage,plate);
+  },131);
+  settle=setTimeout(finish,serveMs+8);
  }
- if(reduced||!card.animate){reveal();return cancel;}
- stage.dataset.ticketBeat='cover';
- const stageBox=stage.getBoundingClientRect(), stubBox=stub.getBoundingClientRect();
- const dx=stubBox.left+stubBox.width/2-(stageBox.left+stageBox.width/2);
- const dy=stubBox.top+stubBox.height/2-(stageBox.top+stageBox.height/2);
+ if(reduced||!card?.animate){reveal();return cancel;}
+ if(ink)ink.textContent=title??'';
+ stage.dataset.ticketBeat='print';
+ const bounds=stage.getBoundingClientRect(),slot=(source??stage.querySelector('.scene-stamp')).getBoundingClientRect();
+ const dx=slot.left+slot.width/2-bounds.left-bounds.width/2;
+ const dy=slot.top+slot.height/2-bounds.top-bounds.height/2;
  play(card,[
-  {transform:`perspective(700px) translate3d(${dx}px,${dy}px,0) rotateX(5deg) rotateZ(-11deg) scale(.29)`},
-  {offset:.74,transform:'perspective(700px) translate3d(0,-4px,0) rotateX(-14deg) rotateZ(-7deg) scale(1.035)'},
-  {transform:covered},
- ],coverMs,liftEase);
- play(faces[0],[{opacity:0},{opacity:1}],65,'ease-out');
- play(plate,[{transform:'none',opacity:1},{transform:tucked,opacity:.36}],coverMs,'ease-in-out');
- play(shade,[{transform:'none',opacity:1},{transform:'scale(.92,.82)',opacity:.63}],coverMs,'ease-in-out');
- timer=setTimeout(()=>{
-  if(image?.current()||!image){reveal();return;}
-  timer=setTimeout(reveal,maxHoldMs);
+  {transform:'translate3d('+dx+'px,'+dy+'px,0) rotate(-1deg) scale(.34,.42)',clipPath:'inset(0 0 96% 0)',opacity:.8},
+  {offset:.42,transform:'translate3d('+dx*.74+'px,'+(dy*.43+17)+'px,0) rotate(-3deg) scale(.59)',clipPath:'inset(0 0 27% 0)',opacity:1},
+  {transform:'translate3d(0,0,0) rotate(-5deg)',clipPath:'inset(0 0 0 0)',opacity:1},
+ ],printMs,'cubic-bezier(.2,.68,.21,1)');
+ play(plate,[{opacity:1,transform:'none'},{opacity:.20,transform:'scale(.96)'}],printMs,'ease-out');
+ play(card.querySelector('.ticket-sheen'),[{opacity:0,transform:'translateX(-65%)'},{offset:.40,opacity:.73},{opacity:0,transform:'translateX(71%)'}],printMs,'ease-out');
+ wait=setTimeout(()=>{
+  if(!image||image.current()){reveal();return;}
+  wait=setTimeout(reveal,maxHoldMs);
   off=image.watch(()=>{if(image.current())reveal();});
- },coverMs);
+ },printMs);
  return cancel;
 }
-export {timings as ticketTimings};
+export const ticketTimings={coverMs:printMs,revealMs:serveMs,maxHoldMs};

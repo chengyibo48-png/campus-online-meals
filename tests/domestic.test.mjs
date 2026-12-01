@@ -19,10 +19,14 @@ test('domestic release retains all 260 images and IDs but excludes source, data 
  assert.equal(result.records,260);assert.equal(result.nameGroups,252);assert.equal(result.independentImages,260);
  assert.equal(report.files.filter(f=>/^assets\/dishes\/.*(?<!-thumb)\.webp$/.test(f.file)).length,260);
  assert(report.files.every(f=>!/(?:^|\/)(?:review|tests|scripts|data|\.git|\.openai)(?:\/|$)/.test(f.file)));
- assert(report.files.every(f=>!/^\./.test(f.file)&&!/(?:\.json|\.txt|\.zip)$/.test(f.file)));
+ assert(report.files.every(f=>f.file==='assets/canteen/three-license.txt'||!/^\./.test(f.file)&&!/(?:\.json|\.txt|\.zip)$/.test(f.file)));
+ for(const asset of ['poster.webp','paper.webp','three.module.min.js','three.core.min.js','three-license.txt']){
+  assert(report.files.some(f=>f.file==='assets/canteen/'+asset));
+ }
  const html=fs.readFileSync(path.join(out,'index.html'),'utf8'),app=fs.readFileSync(path.join(out,'app.js'),'utf8'),sw=fs.readFileSync(path.join(out,'sw.js'),'utf8');
  assert(html.includes('domestic-static'));assert(html.includes('host-compat.js'));assert(html.includes('host-compat.css'));assert(!html.includes('天气加载中'));assert(app.includes('更换网址不会自动搬迁收藏和历史'));
  assert(sw.includes(result.offlineVersion));assert(!sw.includes("const VERSION='campus-v2-"));assert(sw.includes('campus-v2-|campus-cn-'));
+ assert(sw.includes('./assets/canteen/poster.webp'));assert(sw.includes('./assets/canteen/three.core.min.js'));
  const listeners={},deleted=[],kept=[result.offlineVersion+'-shell',result.offlineVersion+'-images','another-app-shell'],names=['campus-v2-previous-shell','campus-cn-previous-shell',...kept];let activation;
  vm.runInNewContext(sw,{self:{addEventListener:(name,fn)=>listeners[name]=fn,clients:{claim:async()=>{}}},caches:{keys:async()=>names,delete:async name=>deleted.push(name)}});
  listeners.activate({waitUntil:p=>activation=p});await activation;
